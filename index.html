@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>EMPANADA, PERRO, MEDIALUNA — ARCADE</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--yellow:#FFE600;--magenta:#FF00E5;--cyan:#00F0FF;--orange:#FF5A00;--red:#FF1A1A;--green:#00FF66}
+html,body{margin:0;padding:0;background:#000;color:#fff;font-family:'Courier New',Courier,monospace;overflow-x:hidden}
+body{min-height:100dvh;position:relative}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 2px,rgba(0,0,0,.28) 3px,rgba(0,0,0,.28) 4px);mix-blend-mode:multiply}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:998;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.crt{position:fixed;inset:0;pointer-events:none;z-index:997;background:linear-gradient(90deg,rgba(255,0,229,.04),transparent 30%,transparent 70%,rgba(0,240,255,.04));}
+.wrap{max-width:520px;margin:0 auto;padding:10px 10px 18px;position:relative;z-index:2}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 2px}
+.logo{font-size:11px;letter-spacing:2px;color:var(--cyan);text-shadow:0 0 8px var(--cyan)}
+.hiscore{font-size:11px;color:var(--yellow);text-shadow:0 0 8px var(--yellow);text-align:right;line-height:1.3}
+h1{margin:4px 0 0;text-align:center;font-size:clamp(28px,8.5vw,44px);line-height:.9;letter-spacing:1px;color:#fff;text-transform:uppercase;text-shadow:3px 3px 0 var(--magenta),-2px -2px 0 var(--cyan),0 0 18px var(--yellow);animation:glitch 2.8s infinite}
+h1 span{display:block;font-size:.62em;color:var(--yellow);text-shadow:0 0 12px var(--yellow),3px 3px 0 #000}
+@keyframes glitch{0%,92%,100%{transform:translate(0)}93%{transform:translate(-2px,1px) skewX(-3deg)}94%{transform:translate(2px,-1px)}95%{transform:translate(-1px,0)}}
+.sub{ text-align:center;font-size:12px;letter-spacing:3px;color:#fff;background:#111;border:2px solid var(--magenta);box-shadow:0 0 12px var(--magenta), inset 0 0 12px rgba(255,0,229,.25);padding:6px 4px;margin:8px 0}
+.blink{animation:blink 1s steps(2) infinite;color:var(--yellow)}
+@keyframes blink{50%{opacity:.15}}
+.stats{display:flex;gap:6px;margin:8px 0}
+.stat{flex:1;background:#0a0a0a;border:2px solid #333;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--yellow);text-shadow:0 0 10px var(--yellow)}
+.stat span{font-size:10px;letter-spacing:1px;color:#ccc}
+.speedbar{display:flex;align-items:center;gap:6px;background:#120000;border:2px solid var(--orange);padding:8px 8px;margin:8px 0}
+.speedbar span{font-size:11px;letter-spacing:1px}
+.speedDots{flex:1;display:flex;gap:4px}
+.dot{flex:1;height:14px;background:#222;border:1px solid #444}
+.dot.on{background:var(--orange);box-shadow:0 0 10px var(--orange)}
+.dot.on2{background:var(--red);box-shadow:0 0 10px var(--red)}
+.scoreboard{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:10px 0}
+.playerCard{background:#0d0d0d;border:2px solid #333;padding:8px 6px;text-align:center;position:relative;overflow:hidden}
+.playerCard.active{border-color:var(--yellow);box-shadow:0 0 14px var(--yellow);transform:scale(1.02)}
+.playerCard.winner{border-color:var(--green);box-shadow:0 0 14px var(--green)}
+.playerCard .name{font-size:11px;font-weight:900;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.playerCard .count{font-size:26px;font-weight:900;color:#fff;text-shadow:0 0 10px var(--cyan)}
+.playerCard .label{font-size:9px;letter-spacing:1px;color:#aaa}
+.playerCard .turn{position:absolute;top:2px;right:4px;font-size:10px;color:var(--yellow)}
+.mini{font-size:10px;color:#bbb;line-height:1.4;text-align:center;margin:4px 0}
+.wordBox{background:#000;border:3px solid var(--cyan);box-shadow:0 0 18px var(--cyan), inset 0 0 18px rgba(0,240,255,.15);padding:10px 6px;text-align:center;position:relative;overflow:hidden}
+.wordBox small{display:block;font-size:10px;letter-spacing:3px;color:var(--cyan)}
+#word{font-size:clamp(36px,11vw,54px);font-weight:900;letter-spacing:2px;line-height:1;color:var(--yellow);text-shadow:0 0 12px var(--yellow),4px 4px 0 var(--magenta);margin:4px 0}
+#wordSub{font-size:12px;color:#fff}
+.centerArea{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.pileBox{background:#111;border:2px solid var(--magenta);padding:8px;text-align:center}
+.pileBox h3{margin:0 0 6px;font-size:11px;letter-spacing:2px;color:var(--magenta)}
+#pileCount{font-size:28px;font-weight:900;color:#fff}
+.card{width:100%;aspect-ratio:3/4.2;background:linear-gradient(145deg,#1a1a1a,#000);border:3px solid var(--yellow);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;position:relative;box-shadow:0 0 14px rgba(255,230,0,.35), inset 0 0 14px rgba(255,255,255,.06);overflow:hidden}
+.card::before{content:"";position:absolute;inset:4px;border:1px dashed rgba(255,255,255,.25);border-radius:7px;pointer-events:none}
+.card .art{font-size:64px;line-height:1;filter:drop-shadow(0 0 10px rgba(255,255,255,.25));position:relative}
+.card .art .glasses{position:absolute;font-size:28px;left:50%;top:18%;transform:translateX(-50%)}
+.card .cname{margin-top:8px;font-size:15px;font-weight:900;letter-spacing:1px;text-align:center;line-height:1}
+.card .csub{font-size:9px;letter-spacing:2px;color:#bbb;margin-top:4px}
+.card.back{background:repeating-linear-gradient(45deg,#FF00E5 0 10px,#000 10px 20px);border-color:var(--magenta)}
+.card.back .art{font-size:42px}
+.card.EMPANADA{border-color:var(--yellow);box-shadow:0 0 16px var(--yellow)}
+.card.PERRO{border-color:var(--cyan);box-shadow:0 0 16px var(--cyan)}
+.card.MEDIALUNA{border-color:var(--orange);box-shadow:0 0 16px var(--orange)}
+.card.GORILA{border-color:#8B5A2B;box-shadow:0 0 16px #FF8C00}
+.card.NINJA{border-color:#fff;box-shadow:0 0 16px #fff}
+.card.FANTASMA{border-color:#00FF66;box-shadow:0 0 16px #00FF66}
+.card.small{aspect-ratio:auto;min-height:130px}
+.flip{animation:flip .28s ease}
+@keyframes flip{0%{transform:rotateY(90deg) scale(.9)}100%{transform:rotateY(0) scale(1)}}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.glitchFlash{animation:glitchFlash .4s}
+@keyframes glitchFlash{0%{filter:invert(1) hue-rotate(90deg)}50%{transform:translate(-3px,2px) skewX(4deg)}100%{filter:none}}
+.bamWrap{margin:12px 0;text-align:center}
+.bamBtn{width:100%;min-height:92px;border:4px solid #fff;border-radius:16px;background:linear-gradient(180deg,#FF2A2A,#B00000);color:#fff;font-family:inherit;font-size:38px;font-weight:900;letter-spacing:4px;text-shadow:0 0 12px #fff,3px 3px 0 #000;box-shadow:0 8px 0 #5A0000,0 0 22px var(--red);cursor:pointer;position:relative}
+.bamBtn:active{transform:translateY(6px);box-shadow:0 2px 0 #5A0000}
+.bamBtn.vibrate{animation:vib .12s infinite}
+@keyframes vib{0%{transform:translate(-2px,0)}50%{transform:translate(2px,1px)}100%{transform:translate(-1px,-1px)}}
+.bamBtn:disabled{opacity:.45;filter:grayscale(.6)}
+.bamRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bamRow .bamBtn{font-size:26px;min-height:78px}
+.gestureArea{display:none;background:#0a0a0a;border:2px solid var(--green);padding:10px;margin:10px 0}
+.gestureArea.show{display:block}
+.gestureArea h3{margin:0 0 8px;text-align:center;color:var(--green);font-size:14px;letter-spacing:2px}
+.gestureGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.gBtn{min-height:68px;border:3px solid #fff;background:#111;color:#fff;font-family:inherit;font-weight:900;font-size:11px;letter-spacing:1px;border-radius:10px;cursor:pointer;box-shadow:0 5px 0 #333}
+.gBtn:active{transform:translateY(4px);box-shadow:0 1px 0 #333}
+.gBtn small{display:block;font-size:28px}
+.decks{display:grid;gap:8px;margin:10px 0}
+.decks.solo{grid-template-columns:1fr}
+.decks.duo{grid-template-columns:1fr 1fr}
+.deckBtn{width:100%;min-height:76px;border:3px solid var(--yellow);background:linear-gradient(180deg,#222,#000);color:#fff;font-family:inherit;font-weight:900;font-size:16px;letter-spacing:1px;border-radius:12px;cursor:pointer;box-shadow:0 6px 0 #111,0 0 12px rgba(255,230,0,.25);display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+.deckBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #111}
+.deckBtn:disabled{opacity:.45}
+.deckBtn .left{text-align:left}
+.deckBtn .left b{display:block;font-size:15px}
+.deckBtn .left span{font-size:11px;color:var(--yellow)}
+.deckBtn .big{font-size:36px}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin:10px 0}
+.cBtn{min-height:60px;border:2px solid #444;background:#111;color:#fff;font-family:inherit;font-weight:900;font-size:11px;letter-spacing:1px;border-radius:10px;cursor:pointer}
+.cBtn:active{transform:translateY(2px)}
+.cBtn.on{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.msg{ min-height:44px;background:#000;border:2px solid #fff;padding:8px;text-align:center;font-weight:900;font-size:13px;line-height:1.3;display:flex;align-items:center;justify-content:center}
+.msg.warn{border-color:var(--red);color:#FF9A9A;box-shadow:0 0 12px var(--red)}
+.msg.good{border-color:var(--green);color:#A6FFC2}
+.msg.info{border-color:var(--cyan);color:#BFFBFF}
+.timerBar{height:8px;background:#222;margin:6px 0;overflow:hidden;border:1px solid #444}
+.timerBar i{display:block;height:100%;background:linear-gradient(90deg,var(--yellow),var(--red));width:100%;transition:width .2s linear}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:1000;display:none;align-items:center;justify-content:center;padding:16px}
+.overlay.show{display:flex}
+.panel{width:100%;max-width:520px;background:#0a0a0a;border:3px solid var(--yellow);box-shadow:0 0 24px var(--yellow);padding:18px 14px;text-align:center;max-height:92dvh;overflow:auto}
+.panel h2{margin:0;font-size:32px;line-height:1;color:var(--yellow);text-shadow:0 0 14px var(--yellow)}
+.panel p{font-size:13px;line-height:1.5;color:#ddd}
+.input{width:100%;min-height:60px;background:#000;border:3px solid var(--cyan);color:#fff;font-family:inherit;font-weight:900;font-size:20px;text-align:center;letter-spacing:2px;text-transform:uppercase;padding:8px}
+.bigBtn{width:100%;min-height:64px;margin-top:10px;border:3px solid #fff;background:var(--magenta);color:#fff;font-family:inherit;font-weight:900;font-size:18px;letter-spacing:2px;border-radius:12px;box-shadow:0 6px 0 #4A003F;cursor:pointer}
+.bigBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #4A003F}
+.bigBtn.yellow{background:var(--yellow);color:#000;box-shadow:0 6px 0 #6A5E00}
+.bigBtn.cyan{background:var(--cyan);color:#000;box-shadow:0 6px 0 #006A73}
+.bigBtn.orange{background:var(--orange);color:#000;box-shadow:0 6px 0 #6A2800}
+.bigBtn.green{background:var(--green);color:#000;box-shadow:0 6px 0 #005A1F}
+.optGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.opt{border:3px solid #333;background:#111;padding:12px 6px;cursor:pointer;min-height:74px}
+.opt.sel{border-color:var(--yellow);box-shadow:0 0 12px var(--yellow);background:#1A1A00}
+.opt b{display:block;font-size:14px}
+.opt span{font-size:11px;color:#bbb}
+.rules{ text-align:left;font-size:12px;line-height:1.5;background:#111;border:1px solid #333;padding:10px;margin:10px 0}
+.rules b{color:var(--yellow)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:2000;overflow:hidden;display:none}
+.confetti.show{display:block}
+.confetti i{position:absolute;width:10px;height:10px;top:-12px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.howto{font-size:11px;line-height:1.5;color:#ccc;text-align:left;background:#111;border:1px dashed #555;padding:10px}
+.kbd{display:inline-block;background:#fff;color:#000;padding:1px 6px;font-weight:900;border-radius:4px}
+.footer{ text-align:center;font-size:10px;letter-spacing:2px;color:#666;margin-top:10px}
+@media (max-width:360px){ .scoreboard{grid-template-columns:1fr 1fr} .scoreboard .playerCard:last-child{grid-column:span 2} .card .art{font-size:52px} }
+</style>
+</head>
+<body>
+<div class="crt"></div>
+<div class="wrap" id="app">
+  <div class="topbar"><div class="logo">● ARCADE • 1986 • INSERT COIN</div><div class="hiscore" id="hiscoreTop">HI-SCORE<br><span id="hiVal">0</span></div></div>
+  <h1>EMPANADA<br><span>PERRO • MEDIALUNA</span></h1>
+  <div class="sub"><span class="blink">▶ INSERT COIN ◀</span> &nbsp; VELOCIDAD • REFLEJOS • SIN PIEDAD</div>
+
+  <div class="stats">
+    <div class="stat"><b id="statRacha">0</b><span>RACHA</span></div>
+    <div class="stat"><b id="statNivel">1</b><span>NIVEL</span></div>
+    <div class="stat"><b id="statWins">0</b><span>VICTORIAS</span></div>
+    <div class="stat"><b id="statTurn">0</b><span>TURNO</span></div>
+  </div>
+
+  <div class="speedbar"><span>VELOCIDAD</span><div class="speedDots"><div class="dot on" id="d1"></div><div class="dot" id="d2"></div><div class="dot" id="d3"></div></div><b id="speedLabel">x1</b></div>
+
+  <div class="scoreboard" id="scoreboard"></div>
+
+  <div class="wordBox">
+    <small id="turnLabel">TURNO DE: —</small>
+    <div id="word">EMPANADA</div>
+    <div id="wordSub">DECÍ LA PALABRA • TIRÁ UNA CARTA • PEGALE AL ¡BAM!</div>
+  </div>
+
+  <div class="centerArea">
+    <div class="pileBox"><h3>🃏 PILA CENTRAL</h3><div id="pileCount">0</div><div style="font-size:10px;color:#aaa">CARTAS EN JUEGO</div></div>
+    <div class="pileBox"><h3>⏱ TIEMPO PARA TIRAR</h3><div id="timeLeft" style="font-size:28px;font-weight:900;color:var(--yellow)">5.0s</div><div style="font-size:10px;color:#aaa">SI DUDÁS, PERDÉS EL TURNO</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <div><div style="text-align:center;font-size:10px;letter-spacing:2px;margin-bottom:6px">ÚLTIMA CARTA</div><div id="lastCard" class="card small"><div class="art">🃏</div><div class="cname">ESPERANDO<br>PRIMERA CARTA</div><div class="csub">TOCA TU MAZO</div></div></div>
+    <div><div style="text-align:center;font-size:10px;letter-spacing:2px;margin-bottom:6px">TU MAZO / MAZOS</div><div id="deckPreview" class="card small back"><div class="art">🎴</div><div class="cname" style="color:#fff">MAZO</div><div class="csub">15 CARTAS AL INICIO</div></div></div>
+  </div>
+
+  <div class="timerBar"><i id="timerFill"></i></div>
+  <div class="msg info" id="msg">¡DALE! TOCÁ TU MAZO PARA TIRAR LA PRIMERA CARTA.</div>
+
+  <div class="gestureArea" id="gestureArea">
+    <h3>⚡ ¡CARTA ESPECIAL! ELEGÍ EL GESTO CORRECTO ANTES QUE LOS DEMÁS</h3>
+    <div class="gestureGrid">
+      <button class="gBtn" data-g="GORILA"><small>🦍</small>GORILA<br>PECHO</button>
+      <button class="gBtn" data-g="NINJA"><small>🥷</small>NINJA<br>POSE</button>
+      <button class="gBtn" data-g="FANTASMA"><small>👻</small>FANTASMA<br>CARA</button>
+    </div>
+    <div style="font-size:11px;text-align:center;margin-top:8px;color:#fff" id="gestureHint">Si te equivocás, te llevás toda la pila.</div>
+  </div>
+
+  <div class="bamWrap" id="bamWrap">
+    <button class="bamBtn" id="bamBtn">¡BAM! 💥</button>
+    <div style="font-size:11px;margin-top:6px;color:#aaa" id="bamHint">SOLO TOCÁ ¡BAM! CUANDO HAYA COINCIDENCIA O CARTA ESPECIAL. SI NO, CASTIGO.</div>
+  </div>
+  <div class="bamWrap" id="bamWrap2P" style="display:none">
+    <div class="bamRow">
+      <button class="bamBtn" id="bamP1">¡BAM! P1 💥</button>
+      <button class="bamBtn" id="bamP2">¡BAM! P2 💥</button>
+    </div>
+    <div style="font-size:11px;margin-top:6px;color:#aaa">2 JUGADORES: CADA UNO TOCA SU ¡BAM! — EL ÚLTIMO SE LLEVA LA PILA.</div>
+  </div>
+
+  <div class="decks solo" id="decks"></div>
+
+  <div class="controls">
+    <button class="cBtn" id="btnPause">⏸<br>PAUSA</button>
+    <button class="cBtn on" id="btnSound">🔊<br>SONIDO</button>
+    <button class="cBtn" id="btnMode">🔄<br>CAMBIAR<br>MODO</button>
+    <button class="cBtn" id="btnRestart">↻<br>REINICIAR</button>
+  </div>
+
+  <div class="howto">
+    <b style="color:var(--yellow)">CÓMO SE JUEGA — LEÉLO EN 20 SEGUNDOS:</b><br>
+    1. La palabra cambia sola: <span class="kbd">EMPANADA → PERRO → MEDIALUNA</span> en loop.<br>
+    2. En tu turno tocás tu mazo, sale una carta y se muestra la palabra que te tocó.<br>
+    3. Si la carta <b>COINCIDE</b> con la palabra, ¡todos al <span class="kbd">¡BAM!</span>! El <b>ÚLTIMO</b> se lleva la pila.<br>
+    4. Si tocás <span class="kbd">¡BAM!</span> sin coincidencia, <b>vos</b> te llevás la pila. Castigo.<br>
+    5. Carta especial: <b>GORILA 🦍 / NINJA 🥷 / FANTASMA 👻</b> — tocá el gesto correcto, no el ¡BAM!<br>
+    6. Gana el que se queda <b>SIN cartas</b> y gana el ¡BAM! final. Si te quedás sin cartas, seguís diciendo palabras hasta el ¡BAM! final.<br>
+    7. Si dudás más de <b>5 segundos</b> en tirar, perdés el turno. La velocidad sube: x1 → x2 → x3.
+  </div>
+  <div class="footer">EMPANADA, PERRO, MEDIALUNA • JUEGO ORIGINAL • HECHO CON CSS + JS • 100% OFFLINE</div>
+</div>
+
+<!-- OVERLAY INICIO -->
+<div class="overlay show" id="startOverlay">
+  <div class="panel">
+    <div style="font-size:11px;letter-spacing:3px;color:var(--cyan)">● ARCADE MODE ●</div>
+    <h2>EMPANADA<br>PERRO<br>MEDIALUNA</h2>
+    <p style="margin:8px 0">Juego de velocidad y reflejos. Nada de dibujitos tiernos. Esto es arcade puro.</p>
+    <label style="font-size:12px;letter-spacing:2px">¿CÓMO TE LLAMÁS, JUGADOR?</label>
+    <input class="input" id="nameInput" placeholder="TU NOMBRE" maxlength="12" autocomplete="off">
+    <div style="text-align:left;margin-top:12px"><b style="font-size:12px;letter-spacing:2px">ELEGÍ MODO:</b></div>
+    <div class="optGrid">
+      <div class="opt sel" data-mode="solo" id="optSolo"><b>🤖 MODO SOLO</b><span>Vos vs NOVA y PIXEL (IA)</span></div>
+      <div class="opt" data-mode="duo" id="optDuo"><b>👥 2 JUGADORES</b><span>2 humanos, mismo celular</span></div>
+    </div>
+    <div style="text-align:left"><b style="font-size:12px;letter-spacing:2px">DIFICULTAD:</b></div>
+    <div class="optGrid">
+      <div class="opt sel" data-diff="facil" id="optFacil"><b>😎 FÁCIL</b><span>La compu espera 1.5s</span></div>
+      <div class="opt" data-diff="arcade" id="optArcade"><b>🔥 ARCADE</b><span>La compu espera 0.6s</span></div>
+    </div>
+    <button class="bigBtn yellow" id="btnStart">▶ INSERT COIN — JUGAR</button>
+    <button class="bigBtn cyan" id="btnHow">📖 VER REGLAS RÁPIDAS</button>
+    <p style="font-size:11px;color:#888">Se guarda tu nombre, victorias y mejor racha en este dispositivo. Sin internet.</p>
+    <div class="rules" id="rulesBox" style="display:none">
+      <b>REGLAS COMPLETAS:</b><br>
+      • Cada jugador empieza con <b>15 cartas</b>: 4 EMPANADA, 4 PERRO, 4 MEDIALUNA, 1 GORILA, 1 NINJA, 1 FANTASMA.<br>
+      • Por turnos se tira una carta y se dice la palabra de la secuencia.<br>
+      • <b>COINCIDENCIA:</b> carta = palabra → ¡BAM! El último se lleva la pila.<br>
+      • <b>ESPECIAL:</b> si sale GORILA/NINJA/FANTASMA, tocá ese gesto, no ¡BAM!.<br>
+      • <b>FALSO ¡BAM!:</b> si tocás ¡BAM! sin coincidencia, te llevás la pila.<br>
+      • <b>GANA</b> quien se queda sin cartas y gana el ¡BAM! final.<br>
+      • Velocidad sube cada 10 turnos. Si dudás 5s, perdés el turno.
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY PAUSA / FIN -->
+<div class="overlay" id="endOverlay">
+  <div class="panel" id="endPanel">
+    <div id="endEmoji" style="font-size:64px">🏆</div>
+    <h2 id="endTitle">¡VICTORIA!</h2>
+    <p id="endText">—</p>
+    <div style="display:flex;gap:8px;justify-content:center;font-size:12px"><span style="background:#111;border:1px solid #333;padding:6px 10px">RACHA: <b id="endRacha">0</b></span><span style="background:#111;border:1px solid #333;padding:6px 10px">NIVEL: <b id="endNivel">1</b></span><span style="background:#111;border:1px solid #333;padding:6px 10px">VICTORIAS: <b id="endWins">0</b></span></div>
+    <button class="bigBtn yellow" id="btnAgain">↻ INSERT COIN TO PLAY AGAIN</button>
+    <button class="bigBtn cyan" id="btnChangeMode">🔄 CAMBIAR MODO / JUGADOR</button>
+  </div>
+</div>
+
+<div class="overlay" id="pauseOverlay">
+  <div class="panel">
+    <h2>⏸ PAUSA</h2>
+    <p>El juego está en pausa. Respirá. Cuando quieras, seguimos.</p>
+    <button class="bigBtn green" id="btnResume">▶ SEGUIR JUGANDO</button>
+    <button class="bigBtn" id="btnQuitToMenu">🏠 IR AL MENÚ</button>
+  </div>
+</div>
+
+<div class="confetti" id="confetti"></div>
+
+<script>
+let audioCtx=null, muted=false;
+function ac(){ if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(audioCtx && audioCtx.state==='suspended') audioCtx.resume(); return audioCtx; }
+function beep(f=440,d=0.12,type='square',v=0.18,when=0){ if(muted) return; const c=ac(); if(!c) return; const t=c.currentTime+when; const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.001,t+d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+d+0.02); }
+function sFlip(){ beep(660,0.08,'square',0.14); beep(880,0.06,'square',0.10,0.05); }
+function sBam(){ beep(180,0.18,'sawtooth',0.22); beep(90,0.22,'square',0.20,0.02); beep(1200,0.08,'square',0.12,0.05); }
+function sCoin(){ beep(880,0.08,'square',0.15); beep(1320,0.14,'square',0.15,0.08); }
+function sError(){ beep(220,0.18,'sawtooth',0.18); beep(160,0.22,'sawtooth',0.18,0.1); }
+function sWin(){ [523,659,784,1046,1318].forEach((f,i)=>beep(f,0.18,'square',0.16,i*0.13)); }
+function sLose(){ [440,349,293,220].forEach((f,i)=>beep(f,0.22,'sawtooth',0.15,i*0.15)); }
+function sSpecial(){ beep(1200,0.07,'square',0.14); beep(900,0.07,'square',0.14,0.07); beep(1400,0.1,'square',0.14,0.14); }
+
+const WORDS=['EMPANADA','PERRO','MEDIALUNA'];
+const CARD_INFO={
+  'EMPANADA':{emoji:'🥟',label:'EMPANADA',sub:'LA CLÁSICA • NEÓN'},
+  'PERRO':{emoji:'🐶',label:'PERRO',sub:'CON LENTES • ARCADE',glasses:true},
+  'MEDIALUNA':{emoji:'🥐',label:'MEDIALUNA',sub:'DORADA • QUEMADA'},
+  'GORILA':{emoji:'🦍',label:'GORILA',sub:'¡GOLPEÁ EL PECHO!'},
+  'NINJA':{emoji:'🥷',label:'NINJA',sub:'¡POSE DE NINJA!'},
+  'FANTASMA':{emoji:'👻',label:'FANTASMA',sub:'¡CARA DE FANTASMA!'},
+};
+let state=null;
+let savedName=localStorage.getItem('epm_name')||'';
+let savedWins=parseInt(localStorage.getItem('epm_wins')||'0');
+let savedRacha=parseInt(localStorage.getItem('epm_racha')||'0');
+let bestRacha=parseInt(localStorage.getItem('epm_best')||'0');
+let hiScore=parseInt(localStorage.getItem('epm_hi')||'0');
+
+function updateMeta(){
+  document.getElementById('statWins').textContent=savedWins;
+  document.getElementById('statRacha').textContent=savedRacha;
+  document.getElementById('hiVal').textContent=hiScore;
+  let lvl=1+Math.floor(savedWins/3)+Math.floor(savedRacha/5);
+  document.getElementById('statNivel').textContent=lvl;
+  document.getElementById('endRacha').textContent=savedRacha;
+  document.getElementById('endNivel').textContent=lvl;
+  document.getElementById('endWins').textContent=savedWins;
+}
+updateMeta();
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function buildDeckForOne(){
+  let d=[];
+  for(let i=0;i<4;i++) d.push('EMPANADA','PERRO','MEDIALUNA');
+  d.push('GORILA','NINJA','FANTASMA');
+  return shuffle(d); // 15
+}
+function newGame(mode,diff,playerName){
+  let names=[];
+  if(mode==='solo') names=[playerName,'NOVA 🤖','PIXEL 🤖'];
+  else names=[playerName+' • P1','P2 • COMPA'];
+  // In duo, second name: ask? use generic, allow edit later via menu
+  if(mode==='duo'){
+    let p2=localStorage.getItem('epm_p2')||'JUGADOR 2';
+    names=[playerName+' • P1', p2+' • P2'];
+  }
+  let players=names.map((n,i)=>({id:i,name:n,deck:buildDeckForOne(),isAI: mode==='solo' && i>0, emptyWin:false}));
+  state={mode,diff,players,center:[],turnIdx:0,wordIdx:0,turnCount:0,phase:'flip',speed:1,paused:false,challenge:null,flipTimer:null,flipDeadline:0,lastCard:null,lastPlayer:null,currentWord:WORDS[0],winner:null,turnTimerId:null,challengeTimerId:null};
+  render();
+  setMsg('¡DALE '+playerName.toUpperCase()+'! TOCÁ TU MAZO PARA TIRAR.','info');
+  // if first is AI (never, P1 always starts)
+  scheduleTurnTimeout();
+}
+function speedFactor(){ return state.speed===1?1: state.speed===2?0.75:0.55; }
+function aiDelay(){
+  let base = state.diff==='facil'?1500:600;
+  // speed makes it faster, plus randomness
+  let f = state.speed===1?1: state.speed===2?0.78:0.6;
+  return base*f + Math.random()*300;
+}
+function setMsg(t,type='info'){ const el=document.getElementById('msg'); el.textContent=t; el.className='msg '+type; }
+function render(){
+  if(!state) return;
+  document.getElementById('statTurn').textContent=state.turnCount;
+  document.getElementById('word').textContent=WORDS[state.wordIdx];
+  document.getElementById('turnLabel').textContent='TURNO DE: '+state.players[state.turnIdx].name.toUpperCase();
+  document.getElementById('pileCount').textContent=state.center.length;
+  document.getElementById('speedLabel').textContent='x'+state.speed;
+  document.getElementById('d1').className='dot on';
+  document.getElementById('d2').className='dot '+(state.speed>=2?'on':'');
+  document.getElementById('d3').className='dot '+(state.speed>=3?'on2':'');
+  // scoreboard
+  const sb=document.getElementById('scoreboard'); sb.innerHTML='';
+  state.players.forEach((p,idx)=>{
+    let div=document.createElement('div'); div.className='playerCard'+(idx===state.turnIdx?' active':'')+(p.deck.length===0?' winner':'');
+    div.innerHTML='<div class="name">'+p.name+'</div><div class="count">'+p.deck.length+'</div><div class="label">CARTAS</div>'+(idx===state.turnIdx?'<div class="turn">▶ TURNO</div>':'')+(p.deck.length===0?'<div style="font-size:10px;color:var(--green)">⚡ SIN CARTAS • A POR EL BAM FINAL</div>':'');
+    sb.appendChild(div);
+  });
+  // last card
+  const lc=document.getElementById('lastCard');
+  if(state.lastCard){
+    let info=CARD_INFO[state.lastCard];
+    lc.className='card '+state.lastCard+' flip';
+    lc.innerHTML='<div class="art">'+info.emoji+(info.glasses?'<span class="glasses">😎</span>':'')+'</div><div class="cname">'+info.label+'</div><div class="csub">'+info.sub+'</div><div style="font-size:10px;margin-top:6px;color:#aaa">LA TIRÓ: '+state.lastPlayer+'</div>';
+  } else {
+    lc.className='card small';
+    lc.innerHTML='<div class="art">🃏</div><div class="cname">ESPERANDO<br>PRIMERA CARTA</div><div class="csub">TOCÁ TU MAZO</div>';
+  }
+  // decks
+  const decksEl=document.getElementById('decks');
+  decksEl.className='decks '+(state.mode==='solo'?'solo':'duo');
+  decksEl.innerHTML='';
+  state.players.forEach((p,idx)=>{
+    if(state.mode==='solo' && p.isAI){
+      let d=document.createElement('div');
+      d.style.cssText='background:#0a0a0a;border:2px solid #333;border-radius:10px;padding:8px;display:flex;justify-content:space-between;align-items:center';
+      d.innerHTML='<span style="font-size:12px;font-weight:900">'+p.name+'</span><span style="font-size:11px;color:#aaa">MAZO IA • '+p.deck.length+' cartas • '+(idx===state.turnIdx?'⏳ TIRANDO...':'ESPERANDO')+'</span>';
+      decksEl.appendChild(d);
+      return;
+    }
+    let btn=document.createElement('button');
+    btn.className='deckBtn';
+    btn.disabled = !(state.phase==='flip' && state.turnIdx===idx && !state.paused);
+    if(state.mode==='duo' && idx!==state.turnIdx) btn.style.opacity='.55';
+    btn.innerHTML='<span class="left"><b>🎴 MAZO '+p.name.toUpperCase()+'</b><span>'+(idx===state.turnIdx?'TU TURNO — TOCÁ PARA TIRAR':'ESPERÁ TU TURNO')+'</span></span><span class="big">🃏×'+p.deck.length+'</span>';
+    btn.onclick=()=>{ if(state.turnIdx===idx) flipCard(idx); };
+    decksEl.appendChild(btn);
+  });
+  // BAM visibility
+  const bamWrap=document.getElementById('bamWrap');
+  const bamWrap2=document.getElementById('bamWrap2P');
+  if(state.mode==='duo'){ bamWrap.style.display='none'; bamWrap2.style.display='block'; } else { bamWrap.style.display='block'; bamWrap2.style.display='none'; }
+  // gesture area
+  const ga=document.getElementById('gestureArea');
+  if(state.phase==='gesture') ga.classList.add('show'); else ga.classList.remove('show');
+  const bamBtn=document.getElementById('bamBtn');
+  if(state.phase==='coincidence'){ bamBtn.classList.add('vibrate'); bamBtn.disabled=false; } else if(state.phase==='gesture'){ bamBtn.classList.remove('vibrate'); bamBtn.disabled=false; } else { bamBtn.classList.remove('vibrate'); bamBtn.disabled=false; }
+  // deck preview count
+  document.getElementById('deckPreview').innerHTML='<div class="art">🎴</div><div class="cname">MAZO</div><div class="csub">CENTRO: '+state.center.length+' CARTAS</div>';
+}
+function clearTimers(){ if(state && state.turnTimerId) clearTimeout(state.turnTimerId); if(state && state.challengeTimerId) clearTimeout(state.challengeTimerId); }
+function scheduleTurnTimeout(){
+  if(!state) return;
+  if(state.turnTimerId) clearTimeout(state.turnTimerId);
+  // Only for human turn in flip phase
+  let cur=state.players[state.turnIdx];
+  if(state.phase!=='flip' || state.paused) return;
+  if(cur.isAI){
+    // AI auto flip after short delay
+    state.turnTimerId=setTimeout(()=>{ if(!state.paused && state.phase==='flip') flipCard(state.turnIdx); }, 750*speedFactor()+200);
+    return;
+  }
+  // human: 5 seconds
+  let total=5000*speedFactor()+1000; // at x3 a bit less
+  if(state.speed===3) total=4200;
+  let start=Date.now();
+  document.getElementById('timeLeft').textContent=(total/1000).toFixed(1)+'s';
+  let iv=setInterval(()=>{
+    if(!state || state.paused) { clearInterval(iv); return; }
+    if(state.phase!=='flip'){ clearInterval(iv); return; }
+    let left=Math.max(0,total-(Date.now()-start));
+    document.getElementById('timeLeft').textContent=(left/1000).toFixed(1)+'s';
+    document.getElementById('timerFill').style.width=(left/total*100)+'%';
+    if(left<=0){ clearInterval(iv); }
+  },100);
+  state.turnTimerId=setTimeout(()=>{
+    clearInterval(iv);
+    if(!state || state.paused) return;
+    if(state.phase==='flip' && state.turnIdx===state.turnIdx){
+      // lose turn
+      sError();
+      setMsg('⏰ ¡DUDÁS MUCHO! PERDÉS EL TURNO. LA PALABRA AVANZA.','warn');
+      advanceTurn();
+    }
+  }, total);
+}
+function advanceTurn(){
+  if(!state) return;
+  state.wordIdx=(state.wordIdx+1)%3;
+  state.turnIdx=(state.turnIdx+1)%state.players.length;
+  state.turnCount++;
+  if(state.turnCount%10===0 && state.speed<3){ state.speed++; sCoin(); setMsg('🔥 ¡VELOCIDAD x'+state.speed+'! SE PONE PICANTE.','good'); }
+  // If next player has 0 cards, they just say word and pass - but still need to advance? We handle in flipCard: if deck empty, skip drawing
+  // If player empty, auto-advance after short pause unless they are in final? Actually they still say word: show message and auto pass after 900ms
+  let cur=state.players[state.turnIdx];
+  if(cur.deck.length===0){
+    // They say word but no card: advance again after delay, but to avoid infinite loop if all empty, check
+    render();
+    setMsg(cur.name+' NO TIENE CARTAS — DICE "'+WORDS[state.wordIdx]+'" Y PASA. SIGUE EN JUEGO POR EL ¡BAM! FINAL.','info');
+    setTimeout(()=>{ if(state && !state.paused) { state.wordIdx=(state.wordIdx+1)%3; state.turnIdx=(state.turnIdx+1)%state.players.length; state.turnCount++; render(); scheduleTurnTimeout(); } }, 1100);
+    return;
+  }
+  state.phase='flip';
+  render();
+  scheduleTurnTimeout();
+}
+function flipCard(playerIdx){
+  if(!state || state.paused) return;
+  if(state.phase!=='flip') return;
+  if(state.turnIdx!==playerIdx) return;
+  if(state.turnTimerId) clearTimeout(state.turnTimerId);
+  let player=state.players[playerIdx];
+  if(player.deck.length===0){ advanceTurn(); return; }
+  let card=player.deck.shift();
+  state.lastCard=card;
+  state.lastPlayer=player.name;
+  state.center.push(card);
+  let word=WORDS[state.wordIdx];
+  sFlip();
+  document.getElementById('app').classList.remove('glitchFlash'); void document.getElementById('app').offsetWidth; document.getElementById('app').classList.add('glitchFlash');
+  // Check special first
+  if(card==='GORILA' || card==='NINJA' || card==='FANTASMA'){
+    sSpecial();
+    state.phase='gesture';
+    state.challenge={type:'gesture',expected:card, taps:[], wrong:[]};
+    render();
+    setMsg('⚡ ¡CARTA ESPECIAL '+card+'! TOCÁ EL GESTO CORRECTO: '+card+' — NO TOQUES ¡BAM!','good');
+    document.getElementById('gestureHint').textContent='Tenés que tocar '+card+' antes que los demás. Si tocás otro gesto o ¡BAM!, te llevás la pila.';
+    startGestureChallenge();
+    return;
+  }
+  // Normal coincidence?
+  if(card===word){
+    state.phase='coincidence';
+    state.challenge={type:'match', taps:[]};
+    render();
+    setMsg('💥 ¡COINCIDENCIA! DIJO '+word+' Y SALIÓ '+card+' — ¡TODOS AL ¡BAM! EL ÚLTIMO SE LLEVA LA PILA!','good');
+    document.getElementById('app').classList.add('shake');
+    setTimeout(()=>document.getElementById('app').classList.remove('shake'),400);
+    startBamChallenge();
+    return;
+  } else {
+    setMsg(player.name+' dijo '+word+' y salió '+card+' — NO HAY COINCIDENCIA. SIGUE EL JUEGO.','info');
+    // advance turn after short pause so player sees card
+    setTimeout(()=>{ if(state && state.phase==='flip') advanceTurn(); }, 900);
+    render();
+    return;
+  }
+}
+function startBamChallenge(){
+  // For solo: schedule AI taps
+  if(state.mode==='solo'){
+    // Two AIs: schedule their taps
+    state.challenge.aiTimers=[];
+    state.players.forEach((p,idx)=>{
+      if(p.isAI){
+        let delay=aiDelay() + (idx===1?0: Math.random()*250);
+        let t=setTimeout(()=>{
+          if(state && state.phase==='coincidence' && state.challenge){
+            // AI taps BAM
+            state.challenge.taps.push({player:idx,time:Date.now()});
+            // If all tapped (player + 2 AI) resolve
+            if(state.challenge.taps.length>=3) resolveBamChallenge();
+            else render();
+          }
+        }, delay);
+        state.challenge.aiTimers.push(t);
+      }
+    });
+    // Timeout: if player doesn't tap, player is last
+    state.challengeTimerId=setTimeout(()=>{
+      if(state && state.phase==='coincidence'){
+        // Player missing = considered last
+        if(!state.challenge.taps.find(t=>t.player===0)){
+          state.challenge.taps.push({player:0,time:Date.now()+9999,timeout:true});
+        }
+        resolveBamChallenge();
+      }
+    }, 3200);
+  } else {
+    // duo: wait for both humans, timeout 3.5s
+    state.challengeTimerId=setTimeout(()=>{
+      if(state && state.phase==='coincidence'){
+        // missing players are last
+        [0,1].forEach(pid=>{ if(!state.challenge.taps.find(t=>t.player===pid)) state.challenge.taps.push({player:pid,time:Date.now()+9999,timeout:true}); });
+        resolveBamChallenge();
+      }
+    }, 3500);
+  }
+}
+function startGestureChallenge(){
+  if(state.mode==='solo'){
+    state.challenge.aiTimers=[];
+    state.players.forEach((p,idx)=>{
+      if(p.isAI){
+        let delay=aiDelay()+Math.random()*200;
+        let t=setTimeout(()=>{
+          if(state && state.phase==='gesture' && state.challenge){
+            // AI 12% chance to err
+            let correct = Math.random()>0.12;
+            let chosen = correct ? state.challenge.expected : ['GORILA','NINJA','FANTASMA'].filter(g=>g!==state.challenge.expected)[Math.floor(Math.random()*2)];
+            state.challenge.taps.push({player:idx,gesture:chosen,time:Date.now(),correct});
+            if(!correct){
+              // AI wrong: AI immediately takes pile? No, in solo if AI wrong, AI is loser if player hasn't erred - but we need to wait for player? Simplify: if AI wrong, that AI is candidate loser, but if player also wrong, player loses first.
+              // Resolve if player already tapped
+              if(state.challenge.taps.find(x=>x.player===0)) resolveGestureChallenge();
+            } else {
+              if(state.challenge.taps.length>=3) resolveGestureChallenge();
+            }
+            render();
+          }
+        }, delay);
+        state.challenge.aiTimers.push(t);
+      }
+    });
+    state.challengeTimerId=setTimeout(()=>{
+      if(state && state.phase==='gesture'){
+        if(!state.challenge.taps.find(t=>t.player===0)) state.challenge.taps.push({player:0,gesture:null,time:Date.now()+9999,correct:false,timeout:true});
+        resolveGestureChallenge();
+      }
+    }, 3500);
+  } else {
+    state.challengeTimerId=setTimeout(()=>{
+      if(state && state.phase==='gesture'){
+        [0,1].forEach(pid=>{ if(!state.challenge.taps.find(t=>t.player===pid)) state.challenge.taps.push({player:pid,gesture:null,time:Date.now()+9999,correct:false,timeout:true}); });
+        resolveGestureChallenge();
+      }
+    }, 4000);
+  }
+}
+function onBam(playerIdx){
+  if(!state || state.paused) return;
+  if(state.phase==='coincidence'){
+    // prevent duplicate
+    if(state.challenge.taps.find(t=>t.player===playerIdx)) return;
+    sBam();
+    state.challenge.taps.push({player:playerIdx,time:Date.now()});
+    setMsg(state.players[playerIdx].name+' PEGÓ ¡BAM! — '+state.challenge.taps.length+'/'+state.players.length+'...','info');
+    if(state.mode==='solo' && state.challenge.taps.length>=3) { if(state.challengeTimerId) clearTimeout(state.challengeTimerId); resolveBamChallenge(); }
+    if(state.mode==='duo' && state.challenge.taps.length>=2) { if(state.challengeTimerId) clearTimeout(state.challengeTimerId); resolveBamChallenge(); }
+    render();
+  } else if(state.phase==='gesture'){
+    // BAM during gesture = wrong!
+    sError();
+    // That player immediately takes pile as punishment
+    if(state.challengeTimerId) clearTimeout(state.challengeTimerId);
+    if(state.challenge.aiTimers) state.challenge.aiTimers.forEach(t=>clearTimeout(t));
+    let loser=playerIdx;
+    givePile(loser,'❌ ¡TOCÓ ¡BAM! EN VEZ DEL GESTO! '+state.players[loser].name+' SE LLEVA LA PILA.');
+    return;
+  } else {
+    // False BAM
+    sError();
+    givePile(playerIdx,'🚨 ¡FALSO ¡BAM! '+state.players[playerIdx].name+' TOCÓ ¡BAM! SIN COINCIDENCIA — CASTIGO: SE LLEVA LA PILA.');
+  }
+}
+function onGesture(playerIdx, gesture){
+  if(!state || state.paused) return;
+  if(state.phase!=='gesture') { setMsg('Ahora no hay carta especial. Esperá.','warn'); return; }
+  if(state.challenge.taps.find(t=>t.player===playerIdx)) return;
+  let expected=state.challenge.expected;
+  if(gesture!==expected){
+    sError();
+    // Immediate loss for that player
+    if(state.challengeTimerId) clearTimeout(state.challengeTimerId);
+    if(state.challenge.aiTimers) state.challenge.aiTimers.forEach(t=>clearTimeout(t));
+    givePile(playerIdx,'❌ ¡GESTO INCORRECTO! Era '+expected+' y '+state.players[playerIdx].name+' tocó '+gesture+' — SE LLEVA LA PILA.');
+    return;
+  }
+  // Correct
+  beep(900,0.08,'square',0.15); beep(1200,0.1,'square',0.15,0.07);
+  state.challenge.taps.push({player:playerIdx,gesture,time:Date.now(),correct:true});
+  setMsg(state.players[playerIdx].name+' HIZO BIEN EL GESTO '+gesture+' — ¡RÁPIDO!','good');
+  if(state.mode==='solo' && state.challenge.taps.length>=3){ if(state.challengeTimerId) clearTimeout(state.challengeTimerId); resolveGestureChallenge(); }
+  if(state.mode==='duo' && state.challenge.taps.length>=2){ if(state.challengeTimerId) clearTimeout(state.challengeTimerId); resolveGestureChallenge(); }
+  render();
+}
+function givePile(loserIdx, message){
+  if(!state) return;
+  let loser=state.players[loserIdx];
+  // Move center to bottom of loser deck, shuffled
+  let pile=[...state.center];
+  shuffle(pile);
+  loser.deck.push(...pile);
+  state.center=[];
+  setMsg(message,'warn');
+  // Check if loser was empty and now has cards - no win
+  // Advance turn: next player after the one who flipped? The player who flipped was lastPlayer - turnIdx is that player. Advance to next.
+  // We keep turnIdx as flipper, so advanceTurn will move to next.
+  // But if game is in challenge phase, we need to reset phase and advance
+  state.phase='flip';
+  state.challenge=null;
+  // If loser is human and solo and loser is player, that's bad for player; if AI loses, good
+  render();
+  setTimeout(()=>{
+    if(!state) return;
+    // After pile given, check if any player could have won? No, loser got cards so not win.
+    advanceTurn();
+  }, 1400);
+}
+function resolveBamChallenge(){
+  if(!state || !state.challenge) return;
+  if(state.challenge.aiTimers) state.challenge.aiTimers.forEach(t=>clearTimeout(t));
+  if(state.challengeTimerId) clearTimeout(state.challengeTimerId);
+  let taps=[...state.challenge.taps].sort((a,b)=>a.time-b.time);
+  // Last tapper loses
+  let loser=taps[taps.length-1].player;
+  let winner=taps[0].player;
+  let pile=[...state.center];
+  // Check win condition: winner had 0 cards before? Or loser logic?
+  // Win: if a player has 0 cards AND they won the BAM (were fastest, not loser) they win game.
+  // Also if after giving pile, someone still has 0? Let's implement: if winner had 0 cards, they win outright, pile is discarded (not given)
+  let winnerPlayer=state.players[winner];
+  let wasEmpty = winnerPlayer.deck.length===0;
+  if(wasEmpty){
+    // Winner wins game, no pile transfer
+    state.center=[];
+    state.phase='over';
+    state.winner=winner;
+    render();
+    endGame(winner, '¡BAM! FINAL PERFECTO. '+winnerPlayer.name+' NO TENÍA CARTAS Y GANÓ EL ¡BAM! DEFINITIVO.');
+    return;
+  }
+  // Normal: last takes pile
+  sBam();
+  let msg='💥 ¡BAM! RESUELTO — EL MÁS LENTO FUE '+state.players[loser].name.toUpperCase()+' — SE LLEVA '+pile.length+' CARTAS.';
+  if(state.mode==='solo' && loser!==0) msg+=' ¡VOS FUISTE MÁS RÁPIDO!';
+  if(state.mode==='solo' && loser===0) msg+=' LA COMPU TE GANÓ ESTA VEZ.';
+  // give pile
+  shuffle(pile);
+  state.players[loser].deck.push(...pile);
+  state.center=[];
+  state.phase='flip';
+  state.challenge=null;
+  setMsg(msg, loser===0?'warn':'good');
+  render();
+  // Check if any player now has 0 cards and is waiting? They don't win yet, they continue.
+  // But if the player who flipped had emptied and pile given to someone else, that player is still empty and continues.
+  setTimeout(()=>{ if(state && state.phase==='flip') advanceTurn(); }, 1500);
+}
+function resolveGestureChallenge(){
+  if(!state || !state.challenge) return;
+  if(state.challenge.aiTimers) state.challenge.aiTimers.forEach(t=>clearTimeout(t));
+  if(state.challengeTimerId) clearTimeout(state.challengeTimerId);
+  let taps=[...state.challenge.taps];
+  // Filter correct taps, sorted
+  let correctTaps=taps.filter(t=>t.correct).sort((a,b)=>a.time-b.time);
+  let wrongTaps=taps.filter(t=>!t.correct);
+  // If someone wrong, the first wrong is loser? In our flow wrong already handled for human immediate. For AI wrong that arrived while waiting, if player was correct and AI wrong, AI loses.
+  // If there is any wrong tap and player is not in wrong, then loser is the wrong tapper (first wrong)
+  // If all correct, last correct loses.
+  // If player timed out (no correct), player loses.
+  let loser;
+  let reason='';
+  if(wrongTaps.length>0){
+    // Prefer wrong tapper who is not winner? The first wrong in time order
+    wrongTaps.sort((a,b)=>a.time-b.time);
+    // If player is wrong, player loses (already handled, but for timeout case)
+    loser=wrongTaps[0].player;
+    reason='SE EQUIVOCÓ DE GESTO / NO LLEGÓ A TIEMPO';
+  } else {
+    // All correct: last loses
+    loser=correctTaps[correctTaps.length-1].player;
+    reason='FUE EL MÁS LENTO EN EL GESTO';
+  }
+  // Check win: if fastest correct had 0 cards, they win
+  if(correctTaps.length>0){
+    let fastest=correctTaps[0].player;
+    if(state.players[fastest].deck.length===0){
+      state.center=[]; state.phase='over'; state.winner=fastest; render();
+      endGame(fastest,'¡GESTO PERFECTO! '+state.players[fastest].name+' NO TENÍA CARTAS Y GANÓ EL GESTO FINAL.');
+      return;
+    }
+  }
+  let pile=[...state.center];
+  shuffle(pile);
+  state.players[loser].deck.push(...pile);
+  state.center=[];
+  state.phase='flip'; state.challenge=null;
+  setMsg('🦍🥷👻 GESTO RESUELTO — '+state.players[loser].name.toUpperCase()+' '+reason+' — SE LLEVA '+pile.length+' CARTAS.','warn');
+  render();
+  setTimeout(()=>{ if(state && state.phase==='flip') advanceTurn(); }, 1500);
+}
+function endGame(winnerIdx, customMsg){
+  if(!state) return;
+  let winner=state.players[winnerIdx];
+  let isHumanWin = state.mode==='solo' ? winnerIdx===0 : true; // in duo, any human win counts as win for celebration, but we differentiate
+  // In duo, winner is human either way, show winner name
+  // Update stats: if solo and human won, increment wins/racha. If solo and AI won, reset racha.
+  // In duo, winner gets win counted for that player, but for localStorage we count as win if P1 wins? We'll count any duo win as win for session, but racha only if P1 wins to keep simple.
+  let p1Won = winnerIdx===0;
+  if(state.mode==='solo'){
+    if(p1Won){ savedWins++; savedRacha++; if(savedRacha>bestRacha) bestRacha=savedRacha; hiScore+=100+state.turnCount*2; sWin(); showConfetti(); }
+    else { savedRacha=0; sLose(); }
+  } else {
+    // duo: P1 win = win, P2 win = also celebrated but racha for P1 resets if P2 wins
+    if(p1Won){ savedWins++; savedRacha++; if(savedRacha>bestRacha) bestRacha=savedRacha; hiScore+=100; sWin(); showConfetti(); }
+    else { savedRacha=0; sWin(); showConfetti(); } // duo P2 win still confetti
+  }
+  localStorage.setItem('epm_wins',savedWins);
+  localStorage.setItem('epm_racha',savedRacha);
+  localStorage.setItem('epm_best',bestRacha);
+  localStorage.setItem('epm_hi',hiScore);
+  updateMeta();
+  document.getElementById('endEmoji').textContent = p1Won || state.mode==='duo' ? '🏆' : '💀';
+  document.getElementById('endTitle').textContent = state.mode==='solo' ? (p1Won ? '¡VICTORIA!' : 'GAME OVER') : ('¡GANÓ '+winner.name.toUpperCase()+'!');
+  document.getElementById('endText').textContent = customMsg + (state.mode==='solo' && p1Won ? ' INSERT COIN TO PLAY AGAIN.' : state.mode==='solo' && !p1Won ? ' TRY AGAIN? LA COMPU TE GANÓ ESTA VEZ.' : ' ¡REVANCHA YA!');
+  document.getElementById('endOverlay').classList.add('show');
+  // Also set message
+  setMsg(customMsg, p1Won?'good':'warn');
+}
+function showConfetti(){
+  const c=document.getElementById('confetti'); c.innerHTML=''; c.classList.add('show');
+  const colors=['#FFE600','#FF00E5','#00F0FF','#FF5A00','#00FF66','#fff'];
+  for(let i=0;i<80;i++){ let el=document.createElement('i'); el.style.left=Math.random()*100+'vw'; el.style.background=colors[i%colors.length]; el.style.animationDuration=(1.2+Math.random()*1.8)+'s'; el.style.animationDelay=(Math.random()*0.4)+'s'; el.style.transform='rotate('+Math.random()*360+'deg)'; c.appendChild(el); }
+  setTimeout(()=>c.classList.remove('show'),3500);
+}
+function startGameFromMenu(){
+  let name=document.getElementById('nameInput').value.trim()||'JUGADOR';
+  name=name.toUpperCase();
+  localStorage.setItem('epm_name',name);
+  let mode=document.querySelector('.opt[data-mode].sel')?.dataset.mode || 'solo';
+  let diff=document.querySelector('.opt[data-diff].sel')?.dataset.diff || 'facil';
+  // Duo: ask P2 name quickly via prompt-like? Use stored or default; we allow editing via prompt()
+  if(mode==='duo'){
+    let p2=prompt('¿CÓMO SE LLAMA EL JUGADOR 2?','JUGADOR 2');
+    if(p2 && p2.trim()) localStorage.setItem('epm_p2',p2.trim().toUpperCase());
+  }
+  document.getElementById('startOverlay').classList.remove('show');
+  document.getElementById('endOverlay').classList.remove('show');
+  sCoin();
+  newGame(mode,diff,name);
+}
+// Events
+document.getElementById('btnStart').onclick=startGameFromMenu;
+document.getElementById('btnHow').onclick=()=>{ let b=document.getElementById('rulesBox'); b.style.display=b.style.display==='none'?'block':'none'; };
+document.querySelectorAll('.opt[data-mode]').forEach(el=>el.onclick=()=>{ document.querySelectorAll('.opt[data-mode]').forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); beep(800,0.06,'square',0.12); });
+document.querySelectorAll('.opt[data-diff]').forEach(el=>el.onclick=()=>{ document.querySelectorAll('.opt[data-diff]').forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); beep(800,0.06,'square',0.12); });
+document.getElementById('bamBtn').onclick=()=>onBam(0);
+document.getElementById('bamP1').onclick=()=>onBam(0);
+document.getElementById('bamP2').onclick=()=>onBam(1);
+document.querySelectorAll('.gBtn').forEach(btn=>{
+  btn.onclick=()=>{
+    // In solo, gesture for player 0. In duo, we need to know who taps? For duo, gesture is race: first tap counts as that player? We can't know who tapped shared button.
+    // Solution: in duo, gesture buttons are shared race: first tap wins for the player whose turn? Instead, we treat first tap as P1 if it's P1's turn, else P2? Better: in duo, we ask: gesture tap counts as the player who is currently the flipper? Hmm.
+    // Simpler for duo: gesture tap is treated as tap by BOTH? No.
+    // Implementation for duo: when gesture appears, we show a small prompt: the gesture buttons are tapped by whoever is faster, and we assign to the player who tapped by using two-step: first tap = fastest player, we need to know which player tapped.
+    // Workaround: in duo, gesture buttons when tapped, we consider it as tap by the player whose turn it is NOT? No.
+    // Practical: in duo, first gesture tap is assumed to be the faster player, but we need identity. We add: if duo, tapping a gesture button opens a quick choice? Instead we make gesture area have two rows in duo mode via JS: we will handle by checking who tapped via double-tap? For this version, in duo we treat gesture tap as P1 if last tap was P1's turn? Let's do: in duo, gesture tap counts as both players tapping simultaneously with same time, and we resolve by turn order: the player who is NOT the flipper is considered faster if gesture correct, flipper is slower.
+    // To keep playable, we implement: in duo, first gesture tap = player who is NOT the current turn player gets credit as fastest, and current turn player is considered slower. This simulates race where non-flipper can win.
+    // But to let flipper also win, we add: if the flipper taps gesture twice quickly? Not ideal.
+    // Alternative simpler: in duo, gesture buttons are per-player: we duplicate logic by asking player to tap their own BAM after gesture? We'll keep: in duo, gesture tap is counted as P0 first, then P1 automatically taps after 800ms (simulated) - so if P0 is correct, P0 wins gesture, P1 loses and takes pile. If P0 is wrong, P0 loses. This makes P0 always win gesture in duo, which is unfair but keeps game moving.
+    // Better approach: use the gesture buttons as shared, and we track that in duo, the first tap is by the player who physically tapped - we can't distinguish, so we let the game ask: after tapping correct gesture, we show a confirm: "¿QUIÉN TOCÓ? P1 o P2" via two small buttons that appear. For now, implement that confirm flow.
+    if(state && state.mode==='duo' && state.phase==='gesture'){
+      // Show chooser
+      let g=btn.dataset.g;
+      let chooser=document.createElement('div');
+      chooser.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:3000;display:flex;align-items:center;justify-content:center;padding:20px';
+      chooser.innerHTML='<div style="background:#0a0a0a;border:3px solid var(--yellow);padding:18px;text-align:center;width:100%;max-width:400px"><h3 style="margin:0">¿QUIÉN TOCÓ '+g+'?</h3><p style="font-size:12px">Tocá tu nombre. Sé honesto, es arcade.</p><button style="width:100%;min-height:60px;margin:6px 0;background:var(--yellow);font-weight:900;font-size:16px" id="cP1">'+state.players[0].name+'</button><button style="width:100%;min-height:60px;margin:6px 0;background:var(--cyan);font-weight:900;font-size:16px" id="cP2">'+state.players[1].name+'</button></div>';
+      document.body.appendChild(chooser);
+      chooser.querySelector('#cP1').onclick=()=>{ chooser.remove(); onGesture(0,g); // second player auto taps after 600ms as slower, if first was correct
+        if(g===state.challenge?.expected){ setTimeout(()=>{ if(state && state.phase==='gesture') onGesture(1, g); }, 600); }
+      };
+      chooser.querySelector('#cP2').onclick=()=>{ chooser.remove(); onGesture(1,g); if(g===state.challenge?.expected){ setTimeout(()=>{ if(state && state.phase==='gesture') onGesture(0,g); }, 600); }
+      };
+      return;
+    }
+    onGesture(0, btn.dataset.g);
+  };
+});
+document.getElementById('btnPause').onclick=()=>{ if(!state) return; state.paused=true; document.getElementById('pauseOverlay').classList.add('show'); beep(400,0.1,'square',0.12); };
+document.getElementById('btnResume').onclick=()=>{ state.paused=false; document.getElementById('pauseOverlay').classList.remove('show'); scheduleTurnTimeout(); };
+document.getElementById('btnQuitToMenu').onclick=()=>{ state.paused=false; document.getElementById('pauseOverlay').classList.remove('show'); document.getElementById('startOverlay').classList.add('show'); };
+document.getElementById('btnSound').onclick=(e)=>{ muted=!muted; e.currentTarget.classList.toggle('on',!muted); e.currentTarget.innerHTML=muted?'🔇<br>SILENCIO':'🔊<br>SONIDO'; if(!muted) beep(880,0.08,'square',0.15); };
+document.getElementById('btnRestart').onclick=()=>{ if(!state) return; let name=localStorage.getItem('epm_name')||'JUGADOR'; newGame(state.mode,state.diff,name); setMsg('🔄 PARTIDA REINICIADA. ¡DALE!','info'); };
+document.getElementById('btnMode').onclick=()=>{ document.getElementById('startOverlay').classList.add('show'); };
+document.getElementById('btnAgain').onclick=()=>{ document.getElementById('endOverlay').classList.remove('show'); let name=localStorage.getItem('epm_name')||'JUGADOR'; newGame(state.mode,state.diff,name); };
+document.getElementById('btnChangeMode').onclick=()=>{ document.getElementById('endOverlay').classList.remove('show'); document.getElementById('startOverlay').classList.add('show'); };
+// Init name
+if(savedName) document.getElementById('nameInput').value=savedName;
+// Keyboard: Space = flip, B = BAM
+document.addEventListener('keydown',(e)=>{
+  if(document.getElementById('startOverlay').classList.contains('show')){ if(e.key==='Enter') startGameFromMenu(); return; }
+  if(!state || state.paused) return;
+  if(e.key===' '){ e.preventDefault(); if(state.phase==='flip') flipCard(state.turnIdx); }
+  if(e.key.toLowerCase()==='b'){ if(state.mode==='solo') onBam(0); }
+  if(e.key.toLowerCase()==='1'){ onGesture(0,'GORILA'); }
+});
+// Prevent double-tap zoom
+document.addEventListener('touchstart',()=>{}, {passive:true});
+</script>
+</body>
+</html>
